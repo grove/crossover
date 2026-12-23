@@ -1,0 +1,116 @@
+# Crossover
+
+**Discover when your optimizations stop working.**
+
+An index that avoids a sort can make a query cheaper. What if the rows you
+want are buried beneath thousands of recent rows that don't match?
+
+Crossover runs the same query against two indexes on controlled synthetic
+datasets. It checks the answer at every step and reports where the proposed
+index goes from doing less work to doing more.
+
+## Try it
+
+From a checkout, use Python 3.10+ with SQLite. No database server, account,
+or third-party runtime dependencies are needed.
+
+```sh
+python3 -m crossover examples/orders.json
+```
+
+The example asks for a tenant's ten most recent open or pending orders.
+Only the number of **newer closed orders** for that tenant changes. Here
+are selected results from SQLite 3.55.0. Counts and plans can vary by build.
+
+| Newer closed orders (k) | Original index | Reordered index | Reordered / original |
+| ---: | ---: | ---: | ---: |
+| 0 | 155 | 84 | 0.54× |
+| 14 | 155 | 154 | 0.99× |
+| 15 | 155 | 159 | 1.03× |
+| 100 | 155 | 584 | 3.77× |
+| 10,000 | 155 | 50,084 | 323.12× |
+
+The original index groups orders by status, then sorts the matches. The
+candidate reads newest first and skips closed orders until it has ten matches.
+Both returned the same ten IDs in the same order. The counts approximate
+SQLite virtual machine work, **not elapsed time**.
+
+```sh
+# Reproduce the two sides of the observed crossover
+python3 -m crossover examples/orders.json --at 14 --at 15
+
+# Try an index containing only active orders
+python3 -m crossover examples/partial.json
+
+# Collect every measurement, query plan and result expectation
+python3 -m crossover examples/orders.json --json > report.json
+
+# Optional regression check: this example intentionally exits 1
+python3 -m crossover examples/orders.json --fail-above 2
+```
+
+For a standalone command, install with `python3 -m pip install .` in a
+virtual environment and run `crossover examples/orders.json`.
+
+## Try a different query
+
+Copy [orders.json](examples/orders.json) and change these four fields:
+
+```json
+{
+  "query": "SELECT ticket FROM inbox WHERE org = 7 AND state IN ('new', 'read') ORDER BY posted DESC LIMIT 20",
+  "baseline": "CREATE INDEX by_state ON inbox (org, state, posted DESC)",
+  "candidate": "CREATE INDEX by_time ON inbox (org, posted DESC, state)",
+  "excluded": "archived"
+}
+```
+
+This prototype supports the query shape shown above. Use four distinct,
+unquoted ASCII identifiers for the integer primary key, tenant, category
+and unique integer timestamp. Use a nonnegative integer tenant, a list
+of simple single-quoted text values and a limit from 1 to 1,000. The
+excluded value must be outside that list. Indexes may use those columns,
+optional ASC/DESC and an optional WHERE column IN (...) predicate. The
+[partial index](examples/partial.json) illustrates this last option.
+Unsupported query shapes are rejected.
+
+## Reading the evidence
+
+- **Controls.** Each in-memory database contains exactly LIMIT matching
+  rows and 10,000 excluded rows per tenant for two tenants. Only the first
+  tenant has matches. Swapping timestamps between excluded rows keeps each
+  column's overall value distribution, the matching rows and their order
+  fixed. The generator checks those controls before each trial.
+- **Measurement.** One index is installed at a time on the same table.
+  Crossover warms the query and counts [SQLite progress callbacks](https://sqlite.org/c3ref/progress_handler.html)
+  at interval one on three executions. Each must match the expected ordered
+  IDs. A changed answer or inconsistent counts invalidate the run.
+- **Coverage.** The default sweep checks every integer from 0 through 64,
+  then 100, 1,000 and 10,000. Repeat `--at K` to replace this sweep with
+  selected points in 0..10,000. A crossover brackets an observed win and
+  subsequent loss. Ties are neutral. Unsampled points remain unknown.
+- **Exit codes.** By default a completed report exits 0. With
+  `--fail-above R`, any sampled candidate/baseline ratio strictly greater
+  than R exits 1, even without a prior win. Input and measurement errors
+  exit 2. A successful report does not certify unseen workloads.
+
+## Scope and next steps
+
+The workload hypothesis is built in. Crossover extracts column roles from
+the query and generates the experiment. It does not yet discover arbitrary
+performance assumptions, connect to PostgreSQL, or measure writes, storage
+or production latency. A partial index that wins here may be a poor fit for
+other queries.
+
+The next milestone is to replay the matched examples on disposable PostgreSQL
+databases and compare actual rows visited and buffer activity. The longer-term
+test is whether a coding agent can propose useful experiments from unseen
+changes, with the runner independently checking the controls and results.
+
+## Development
+
+```sh
+python3 -m unittest discover -v
+```
+
+[Apache License 2.0](LICENSE)

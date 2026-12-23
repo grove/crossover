@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "grove-crossover"
+version = "0.1.0.dev0"
+description = "Find where a database optimization starts doing more work."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+dependencies = []
+
+[project.scripts]
+crossover = "crossover.__main__:main"
+
+[tool.setuptools]
+packages = ["crossover"]
