@@ -18,9 +18,14 @@ an advantage.
 
 - **Agent alone:** a capable coding agent with repository access, its
   usual shell, relevant profilers and benchmark libraries. It may write
-  arbitrary experiment code, save artifacts and reuse its normal tools.
+  arbitrary experiment code, use ordinary solvers such as Z3 directly,
+  save artifacts and reuse its normal tools. No artificial prohibition on
+  mathematical reasoning or property-based testing.
 - **Agent + Crossover:** same model, instructions, codebase and ordinary
   tools, plus Crossover's structured experiment interface and adapters.
+- **Agent + empirical Crossover:** same agent and core experiment engine,
+  with formal guidance disabled. This isolates the contribution of formal
+  models and witness-guided search from the reusable experiment runner.
 - **Fixed experiments:** predefined sweeps or existing benchmark suites,
   without an agent. A secondary reference point, not the main competitor.
 
@@ -44,6 +49,14 @@ examples where:
 - Resource behavior changes with working-set size or concurrency.
 - An apparent speedup changes results or violates an experimental control.
 - No actionable performance boundary exists in the tested domain.
+- A correct formal model predicts a measurable boundary; another model
+  is plausible but misleading, and a third proposes a coordinate that
+  cannot be realized while preserving the controls.
+- The solver can prove a model property, returns a counterexample, or
+  cannot decide within its budget. Empty domains are detected, not
+  reported as meaningful proofs.
+- A mathematical statement is true in the model but false in the real
+  implementation, and independent experimental points expose the mismatch.
 
 Start with the supported workload families and extend as adapters
 become available. Separate known examples used for tool development from
@@ -62,6 +75,9 @@ as such. Avoid claiming completeness where the reference is incomplete.
 | --- | --- |
 | Discovery | Validated actionable boundaries found; known boundaries missed in reference cases |
 | Precision | Valid findings divided by reported findings; count invalid or unsupported claims separately |
+| Formal soundness | Correct solver outcomes on reference models and validated model witnesses; no vacuous proof for contradictory domains or accidental promotion to implementation claims |
+| Model usefulness | Valid witness realizations, prediction agreement on held-out coordinates, and extra discoveries or sample savings compared with the model-free engine |
+| Evidence classification | Correct separation of proven model statements, experimentally verified findings, predictions and unknowns; explicit handling of inconsistent models and failed realizations |
 | Boundary fidelity | Distance or bracket width relative to independently established reference; missed crossings |
 | Experiment validity | Controls and correctness checks satisfied; failures detected rather than misclassified |
 | Efficiency | Wall-clock, tokens, compute, number of samples, and bespoke experiment code required |
@@ -78,6 +94,13 @@ Publish per-task results and uncertainty, not only aggregate averages.
 
 For supported cases, compare fixed sweeps against adaptive search at the
 same measurement budget, with the same controls and correctness checks.
+Compare empirical-only Crossover against model-guided Crossover with
+identical experiment budgets and include solver work and model authoring
+cost in the comparison. For a deliberately inaccurate model, check that
+independent exploration still detects relevant discrepancies. Evaluate
+model correctness using reference formulas or independent solver checks,
+and implementation claims using separate concrete experiments; agreement
+at sampled points is not a proof of correspondence.
 Test whether independent replay reproduces valid results without an
 agent. Track how much code is reused when moving to a second backend or
 workload family and whether that reuse preserves semantic validity.
@@ -94,6 +117,11 @@ An initial product milestone should demonstrate a material advantage in
 at least one of those dimensions without degrading correctness or making
 unsupported claims, and show that the advantage persists across multiple
 held-out tasks. Quantify the cost and limitations of obtaining it.
+
+Formal soundness and honest evidence classification are hard acceptance
+requirements even if formal guidance improves discovery. If model guidance
+does not improve outcomes after accounting for its costs, retain the
+empirical path and reconsider the formal integration for that workload.
 
 If agent-alone performs just as well at comparable total cost and leaves
 equally reusable evidence, Crossover has not yet earned its existence for
