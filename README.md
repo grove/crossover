@@ -44,11 +44,11 @@ noisy measurements require explicit uncertainty and repeatability checks.
 
 **Product test:** if Crossover merely wraps an agent that writes and runs
 benchmarks, it has failed. Its value must reside in the reusable
-experimental engines and accumulated executable evidence.
+mathematical and experimental engines and accumulated executable evidence.
 
-See [technical design](docs/design.md) for the proposed engine architecture
-and [evaluation plan](docs/evaluation.md) for how we will test that Crossover
-actually provides an advantage over a coding agent alone.
+See [technical design](docs/design.md), the [implementation roadmap](docs/roadmap.md)
+and the [evaluation plan](docs/evaluation.md) for the architecture, development
+sequence and test of Crossover's advantage over a coding agent alone.
 
 ## How it should work
 
@@ -57,14 +57,29 @@ specialized analysis and measurement engines work together to:
 
 1. **Discover assumptions.** Identify what the software implicitly assumes
    about data size, distribution, access patterns, concurrency and resources.
-2. **Design experiments.** Generate controlled workloads that vary those
-   conditions systematically, rather than only benchmarking typical cases.
-3. **Measure and verify.** Compare behavior and cost, independently checking
-   that the software still produces the expected results in each experiment.
-4. **Find the boundaries.** Identify when work, memory, I/O, latency or cost
-   grows unexpectedly, or when an optimization becomes a net regression.
+2. **Formalize performance invariants.** Where possible, express resource
+   assumptions as mathematical properties over an explicit workload domain.
+   Use a solver to derive bounds or find counterexamples in that model.
+3. **Design and run experiments.** Realize those counterexamples as concrete
+   workloads, explore other conditions independently, and measure actual
+   cost while checking experimental controls and correctness.
+4. **Find the boundaries.** Compare predictions with actual measurements and
+   identify when work, memory, I/O, latency or cost grows unexpectedly, or
+   when an optimization becomes a net regression.
 5. **Preserve the evidence.** Produce reproducible experiments and executable
    performance contracts that can be rerun as the code and workloads evolve.
+
+For example, a performance invariant might say that query work must not
+increase as unrelated historical records grow. A mathematical engine like
+[Z3](https://github.com/Z3Prover/z3) can identify a violation of the proposed
+cost model. Crossover then constructs matched workloads and tests the real
+implementation. If the measurements disagree with the model, Crossover
+records the discrepancy rather than treating the model as ground truth.
+
+A mathematical proof about an abstraction is not automatically a proof
+about the implementation. Reports will distinguish proven model claims,
+experimentally verified observations, predictions and unknowns. Formal
+reasoning is optional when meaningful models are unavailable.
 
 The agent proposes what to investigate; the engines establish what can be
 supported by evidence. The objective is not another AI-generated code review
@@ -91,9 +106,9 @@ datasets. It checks the answer at every step and reports where the proposed
 index goes from doing less work to doing more.
 
 This is one concrete demonstration of the larger idea. The experiment
-runner exists today; automatic discovery of performance assumptions and
-generation of new experiment types are the central capabilities still to
-be developed.
+runner exists today; the generic experiment core, formal model and solver
+integration, witness realization, adaptive search, and automatic discovery
+of performance assumptions remain to be developed.
 
 ## Try it
 
@@ -188,13 +203,14 @@ performance assumptions, connect to PostgreSQL, or measure writes, storage
 or production latency. A partial index that wins here may be a poor fit for
 other queries.
 
-The next milestone is to extract the experiment primitives into a reusable
-engine and replay the matched examples on disposable PostgreSQL databases,
-comparing actual rows visited and buffer activity. Then test whether an
-agent using those primitives can discover useful performance boundaries in
-unseen changes more effectively than an agent using ordinary tools. The
-[design](docs/design.md) and [evaluation plan](docs/evaluation.md) define
-the required capabilities and the evidence for that comparison.
+The next milestone is a reusable experiment core, followed by a small
+Z3-backed model checker and an end-to-end loop that realizes mathematical
+counterexamples as controlled SQLite experiments. Adaptive search,
+replayable contracts, PostgreSQL portability and agent integration follow.
+The [implementation roadmap](docs/roadmap.md) includes acceptance gates
+for each milestone; the [design](docs/design.md) and
+[evaluation plan](docs/evaluation.md) specify how the capabilities should
+be tested.
 
 ## Development
 
