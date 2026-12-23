@@ -1,6 +1,48 @@
 # Crossover
 
-**Discover when your optimizations stop working.**
+**Discover the limits of your software before you hit them in production.**
+
+Crossover's goal is to automatically discover the conditions under which
+software becomes inefficient, find out where its performance assumptions
+break down, and turn those discoveries into reproducible performance checks.
+
+Software can work correctly and still become prohibitively slow or expensive
+as data grows, workloads change, or concurrent users compete for resources.
+An optimization that works today may make things worse tomorrow. Crossover
+aims to identify those conditions before they become production problems.
+
+## How it should work
+
+Point Crossover at a codebase or a proposed change. Coding agents and
+specialized analysis and measurement engines work together to:
+
+1. **Discover assumptions.** Identify what the software implicitly assumes
+   about data size, distribution, access patterns, concurrency and resources.
+2. **Design experiments.** Generate controlled workloads that vary those
+   conditions systematically, rather than only benchmarking typical cases.
+3. **Measure and verify.** Compare behavior and cost, independently checking
+   that the software still produces the expected results in each experiment.
+4. **Find the boundaries.** Identify when work, memory, I/O, latency or cost
+   grows unexpectedly, or when an optimization becomes a net regression.
+5. **Preserve the evidence.** Produce reproducible experiments and executable
+   performance contracts that can be rerun as the code and workloads evolve.
+
+The agent proposes what to investigate; the engines establish what can be
+supported by evidence. The objective is not another AI-generated code review
+or a collection of predefined benchmarks. It is a system that actively
+discovers *which conditions matter*, tests its hypotheses, and makes the
+findings repeatable. It should report the limits of its evidence rather than
+claim that every possible workload has been checked.
+
+The long-term vision is language- and technology-agnostic: algorithms,
+databases, distributed systems and other software whose cost depends on
+the conditions in which it runs.
+
+## Current status
+
+Crossover is an early proof of concept, not yet an autonomous performance
+discovery system. Its first experiment compares two SQLite indexes under
+controlled changes in data distribution.
 
 An index that avoids a sort can make a query cheaper. What if the rows you
 want are buried beneath thousands of recent rows that don't match?
@@ -8,6 +50,11 @@ want are buried beneath thousands of recent rows that don't match?
 Crossover runs the same query against two indexes on controlled synthetic
 datasets. It checks the answer at every step and reports where the proposed
 index goes from doing less work to doing more.
+
+This is one concrete demonstration of the larger idea. The experiment
+runner exists today; automatic discovery of performance assumptions and
+generation of new experiment types are the central capabilities still to
+be developed.
 
 ## Try it
 
