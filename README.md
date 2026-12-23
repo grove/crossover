@@ -11,6 +11,45 @@ as data grows, workloads change, or concurrent users compete for resources.
 An optimization that works today may make things worse tomorrow. Crossover
 aims to identify those conditions before they become production problems.
 
+## Why not just use a coding agent?
+
+**Crossover is an experimental engine for coding agents, not another coding
+agent.** An agent can write benchmarks, make hypotheses and interpret
+results. It can even build its own experimental machinery. But it has to
+rebuild and validate that machinery for each new problem if no reusable
+engine exists.
+
+Crossover's job is to provide that missing machinery: software that can
+systematically vary workload conditions, enforce experimental controls,
+measure costs, verify observed results, locate performance boundaries and
+replay the evidence without relying on an LLM's judgment.
+
+| Coding agent alone | Coding agent with Crossover |
+| --- | --- |
+| Writes problem-specific benchmarks | Uses a reusable experiment specification and runner |
+| Chooses individual scenarios to try | Searches a defined workload space within a budget |
+| Interprets measurements | Gets validated measurements, observed boundary brackets and coverage |
+| Writes a performance review | Saves replayable evidence and executable performance contracts |
+| Must rebuild the process on the next change | Reuses experiments, engine adapters and contracts |
+
+The goal is a tool that lets agents discover and substantiate performance
+failures they would otherwise miss, with less bespoke code and fewer
+unreliable conclusions. Those advantages must be demonstrated against a
+capable agent using ordinary tools, not assumed.
+
+Crossover must work with different agents or no agent at all. Once an
+experiment is specified, its execution, validation and evidence generation
+should not require an LLM. Deterministic measurements should be preferred;
+noisy measurements require explicit uncertainty and repeatability checks.
+
+**Product test:** if Crossover merely wraps an agent that writes and runs
+benchmarks, it has failed. Its value must reside in the reusable
+experimental engines and accumulated executable evidence.
+
+See [technical design](docs/design.md) for the proposed engine architecture
+and [evaluation plan](docs/evaluation.md) for how we will test that Crossover
+actually provides an advantage over a coding agent alone.
+
 ## How it should work
 
 Point Crossover at a codebase or a proposed change. Coding agents and
@@ -149,10 +188,13 @@ performance assumptions, connect to PostgreSQL, or measure writes, storage
 or production latency. A partial index that wins here may be a poor fit for
 other queries.
 
-The next milestone is to replay the matched examples on disposable PostgreSQL
-databases and compare actual rows visited and buffer activity. The longer-term
-test is whether a coding agent can propose useful experiments from unseen
-changes, with the runner independently checking the controls and results.
+The next milestone is to extract the experiment primitives into a reusable
+engine and replay the matched examples on disposable PostgreSQL databases,
+comparing actual rows visited and buffer activity. Then test whether an
+agent using those primitives can discover useful performance boundaries in
+unseen changes more effectively than an agent using ordinary tools. The
+[design](docs/design.md) and [evaluation plan](docs/evaluation.md) define
+the required capabilities and the evidence for that comparison.
 
 ## Development
 
